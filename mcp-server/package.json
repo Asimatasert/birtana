@@ -1,0 +1,29 @@
+{
+  "name": "birtana-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP Server for Birtana Comment Explorer - AI can read, search, and edit code comments",
+  "main": "dist/index.js",
+  "bin": {
+    "birtana-mcp": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "mcp",
+    "claude",
+    "comments",
+    "code-analysis"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "ignore": "^5.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.3.0"
+  }
+}

@@ -1,0 +1,12 @@
+.vscode/**
+.vscode-test/**
+src/**
+mcp-server/**
+node_modules/**
+.gitignore
+.eslintrc.json
+tsconfig.json
+**/*.ts
+**/*.map
+*.vsix
+.git/**

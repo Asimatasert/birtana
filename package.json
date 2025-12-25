@@ -1,0 +1,190 @@
+{
+  "name": "birtana",
+  "displayName": "Birtana - Comment Explorer",
+  "description": "Explore, view and manage comments in your project files. Includes MCP server for AI integration.",
+  "version": "1.0.0",
+  "publisher": "asimatasert",
+  "author": {
+    "name": "Asım Atasert"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asimatasert/birtana"
+  },
+  "bugs": {
+    "url": "https://github.com/asimatasert/birtana/issues"
+  },
+  "homepage": "https://github.com/asimatasert/birtana#readme",
+  "icon": "resources/icons/icon.png",
+  "galleryBanner": {
+    "color": "#1e1e1e",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Other",
+    "Visualization",
+    "Linters"
+  ],
+  "keywords": [
+    "comments",
+    "code comments",
+    "todo",
+    "fixme",
+    "documentation",
+    "explorer",
+    "mcp",
+    "ai",
+    "claude"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "birtana-explorer",
+          "title": "Birtana Comments",
+          "icon": "resources/icons/comment.svg"
+        }
+      ]
+    },
+    "views": {
+      "birtana-explorer": [
+        {
+          "id": "birtanaComments",
+          "name": "Comments"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "birtana.refresh",
+        "title": "Birtana: Refresh Comments",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "birtana.openEditor",
+        "title": "Birtana: Open Comment Editor",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "birtana.deleteComment",
+        "title": "Delete Comment",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "birtana.deleteFileComments",
+        "title": "Delete All Comments in File",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "birtana.deleteFolderComments",
+        "title": "Delete All Comments in Folder",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "birtana.deleteAllComments",
+        "title": "Delete All Comments in Project",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "birtana.goToComment",
+        "title": "Go to Comment"
+      },
+      {
+        "command": "birtana.editFolderComments",
+        "title": "Edit Comments",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "birtana.editFileComments",
+        "title": "Edit Comments",
+        "icon": "$(edit)"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "birtana.refresh",
+          "when": "view == birtanaComments",
+          "group": "navigation@1"
+        },
+        {
+          "command": "birtana.openEditor",
+          "when": "view == birtanaComments",
+          "group": "navigation@2"
+        },
+        {
+          "command": "birtana.deleteAllComments",
+          "when": "view == birtanaComments"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "birtana.editFolderComments",
+          "when": "view == birtanaComments && viewItem == folder",
+          "group": "inline@1"
+        },
+        {
+          "command": "birtana.deleteFolderComments",
+          "when": "view == birtanaComments && viewItem == folder",
+          "group": "inline@2"
+        },
+        {
+          "command": "birtana.editFileComments",
+          "when": "view == birtanaComments && viewItem == file",
+          "group": "inline@1"
+        },
+        {
+          "command": "birtana.deleteFileComments",
+          "when": "view == birtanaComments && viewItem == file",
+          "group": "inline@2"
+        },
+        {
+          "command": "birtana.deleteComment",
+          "when": "view == birtanaComments && viewItem == comment",
+          "group": "inline"
+        },
+        {
+          "command": "birtana.editFolderComments",
+          "when": "view == birtanaComments && viewItem == folder"
+        },
+        {
+          "command": "birtana.deleteFolderComments",
+          "when": "view == birtanaComments && viewItem == folder"
+        },
+        {
+          "command": "birtana.editFileComments",
+          "when": "view == birtanaComments && viewItem == file"
+        },
+        {
+          "command": "birtana.deleteFileComments",
+          "when": "view == birtanaComments && viewItem == file"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "lint": "eslint src --ext ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/vscode": "^1.85.0",
+    "@typescript-eslint/eslint-plugin": "^6.13.0",
+    "@typescript-eslint/parser": "^6.13.0",
+    "eslint": "^8.54.0",
+    "typescript": "^5.3.0"
+  },
+  "dependencies": {
+    "ignore": "^5.3.0"
+  }
+}
