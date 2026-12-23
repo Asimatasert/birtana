@@ -211,7 +211,7 @@ export class CommentEditorPanel {
             `;
 
             for (const comment of fc.comments) {
-                const commentJson = JSON.stringify(comment).replace(/"/g, '&quot;');
+                const commentJson = this._escapeHtml(JSON.stringify(comment));
                 commentsHtml += `
                     <div class="comment-item" data-comment="${commentJson}">
                         <div class="comment-header">
@@ -523,7 +523,7 @@ export class CommentEditorPanel {
 
         function getCommentData(element) {
             const item = element.closest('.comment-item');
-            return JSON.parse(item.dataset.comment.replace(/&quot;/g, '"'));
+            return JSON.parse(item.dataset.comment);
         }
 
         function goToComment(btn) {
