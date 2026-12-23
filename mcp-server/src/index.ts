@@ -9,11 +9,34 @@ import {
   ReadResourceRequestSchema,
 } from '@modelcontextprotocol/sdk/types.js';
 import { CommentParser, Comment, FileComments } from './commentParser.js';
+import * as fs from 'fs';
 import * as path from 'path';
 
 // Get workspace from args or current directory
 const workspacePath = process.argv[2] || process.cwd();
 const parser = new CommentParser(workspacePath);
+
+// Paths in requests are untrusted. Returns the real path of an existing file
+// inside the workspace (symlinks resolved), or null for anything else.
+function resolveInWorkspace(filePath: unknown): string | null {
+  if (typeof filePath !== 'string') return null;
+  try {
+    const root = fs.realpathSync(workspacePath);
+    const real = fs.realpathSync(path.resolve(workspacePath, filePath));
+    const rel = path.relative(root, real);
+    const inside = rel !== '' && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+    return inside ? real : null;
+  } catch {
+    return null;
+  }
+}
+
+function pathError(filePath: unknown) {
+  return {
+    content: [{ type: 'text', text: `Error: "${filePath}" is not a file in the workspace` }],
+    isError: true,
+  };
+}
 
 const server = new Server(
   {
@@ -179,7 +202,8 @@ server.setRequestHandler(ListResourcesRequestSchema, async () => {
 // Read resource
 server.setRequestHandler(ReadResourceRequestSchema, async (request) => {
   const uri = request.params.uri;
-  const filePath = uri.replace('comments://', '');
+  const filePath = resolveInWorkspace(uri.replace('comments://', ''));
+  if (!filePath) throw new Error('Resource is not a file in the workspace');
 
   const comments = parser.parseFile(filePath);
 
@@ -265,9 +289,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'get_file_comments': {
-      const filePath = path.isAbsolute(args?.filePath as string)
-        ? args?.filePath as string
-        : path.join(workspacePath, args?.filePath as string);
+      const filePath = resolveInWorkspace(args?.filePath);
+      if (!filePath) return pathError(args?.filePath);
 
       const comments = parser.parseFile(filePath);
 
@@ -286,9 +309,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'edit_comment': {
-      const filePath = path.isAbsolute(args?.filePath as string)
-        ? args?.filePath as string
-        : path.join(workspacePath, args?.filePath as string);
+      const filePath = resolveInWorkspace(args?.filePath);
+      if (!filePath) return pathError(args?.filePath);
 
       const comments = parser.parseFile(filePath);
       const comment = comments.find(
@@ -323,9 +345,8 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     }
 
     case 'delete_comment': {
-      const filePath = path.isAbsolute(args?.filePath as string)
-        ? args?.filePath as string
-        : path.join(workspacePath, args?.filePath as string);
+      const filePath = resolveInWorkspace(args?.filePath);
+      if (!filePath) return pathError(args?.filePath);
 
       const comments = parser.parseFile(filePath);
       const comment = comments.find(
@@ -370,9 +391,16 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
       const results: Array<{ success: boolean; file: string; line: number; message: string }> = [];
 
       for (const edit of edits) {
-        const filePath = path.isAbsolute(edit.filePath)
-          ? edit.filePath
-          : path.join(workspacePath, edit.filePath);
+        const filePath = resolveInWorkspace(edit.filePath);
+        if (!filePath) {
+          results.push({
+            success: false,
+            file: edit.filePath,
+            line: edit.line,
+            message: 'Not a file in the workspace',
+          });
+          continue;
+        }
 
         const comments = parser.parseFile(filePath);
         const comment = comments.find(
