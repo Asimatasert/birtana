@@ -38,10 +38,33 @@ const index_js_1 = require("@modelcontextprotocol/sdk/server/index.js");
 const stdio_js_1 = require("@modelcontextprotocol/sdk/server/stdio.js");
 const types_js_1 = require("@modelcontextprotocol/sdk/types.js");
 const commentParser_js_1 = require("./commentParser.js");
+const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 // Get workspace from args or current directory
 const workspacePath = process.argv[2] || process.cwd();
 const parser = new commentParser_js_1.CommentParser(workspacePath);
+// Paths in requests are untrusted. Returns the real path of an existing file
+// inside the workspace (symlinks resolved), or null for anything else.
+function resolveInWorkspace(filePath) {
+    if (typeof filePath !== 'string')
+        return null;
+    try {
+        const root = fs.realpathSync(workspacePath);
+        const real = fs.realpathSync(path.resolve(workspacePath, filePath));
+        const rel = path.relative(root, real);
+        const inside = rel !== '' && rel !== '..' && !rel.startsWith('..' + path.sep) && !path.isAbsolute(rel);
+        return inside ? real : null;
+    }
+    catch {
+        return null;
+    }
+}
+function pathError(filePath) {
+    return {
+        content: [{ type: 'text', text: `Error: "${filePath}" is not a file in the workspace` }],
+        isError: true,
+    };
+}
 const server = new index_js_1.Server({
     name: 'birtana-mcp-server',
     version: '1.0.0',
@@ -199,7 +222,9 @@ server.setRequestHandler(types_js_1.ListResourcesRequestSchema, async () => {
 // Read resource
 server.setRequestHandler(types_js_1.ReadResourceRequestSchema, async (request) => {
     const uri = request.params.uri;
-    const filePath = uri.replace('comments://', '');
+    const filePath = resolveInWorkspace(uri.replace('comments://', ''));
+    if (!filePath)
+        throw new Error('Resource is not a file in the workspace');
     const comments = parser.parseFile(filePath);
     return {
         contents: [
@@ -271,9 +296,9 @@ server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
             };
         }
         case 'get_file_comments': {
-            const filePath = path.isAbsolute(args?.filePath)
-                ? args?.filePath
-                : path.join(workspacePath, args?.filePath);
+            const filePath = resolveInWorkspace(args?.filePath);
+            if (!filePath)
+                return pathError(args?.filePath);
             const comments = parser.parseFile(filePath);
             return {
                 content: [
@@ -285,9 +310,9 @@ server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
             };
         }
         case 'edit_comment': {
-            const filePath = path.isAbsolute(args?.filePath)
-                ? args?.filePath
-                : path.join(workspacePath, args?.filePath);
+            const filePath = resolveInWorkspace(args?.filePath);
+            if (!filePath)
+                return pathError(args?.filePath);
             const comments = parser.parseFile(filePath);
             const comment = comments.find(c => c.line === args?.line && c.text.includes(args?.oldText));
             if (!comment) {
@@ -315,9 +340,9 @@ server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
             };
         }
         case 'delete_comment': {
-            const filePath = path.isAbsolute(args?.filePath)
-                ? args?.filePath
-                : path.join(workspacePath, args?.filePath);
+            const filePath = resolveInWorkspace(args?.filePath);
+            if (!filePath)
+                return pathError(args?.filePath);
             const comments = parser.parseFile(filePath);
             const comment = comments.find(c => c.line === args?.line && c.text.includes(args?.text));
             if (!comment) {
@@ -348,9 +373,16 @@ server.setRequestHandler(types_js_1.CallToolRequestSchema, async (request) => {
             const edits = args?.edits;
             const results = [];
             for (const edit of edits) {
-                const filePath = path.isAbsolute(edit.filePath)
-                    ? edit.filePath
-                    : path.join(workspacePath, edit.filePath);
+                const filePath = resolveInWorkspace(edit.filePath);
+                if (!filePath) {
+                    results.push({
+                        success: false,
+                        file: edit.filePath,
+                        line: edit.line,
+                        message: 'Not a file in the workspace',
+                    });
+                    continue;
+                }
                 const comments = parser.parseFile(filePath);
                 const comment = comments.find(c => c.line === edit.line && c.text.includes(edit.oldText));
                 if (!comment) {
